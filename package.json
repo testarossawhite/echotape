@@ -1,0 +1,10 @@
+{
+  "name": "echotape",
+  "version": "1.0.0",
+  "description": "EchoTape — the Solana volume census. How much of the long tail is a crowd, and how much is twenty wallets trading with themselves? Data by CoinGecko.",
+  "type": "module",
+  "private": true,
+  "engines": { "node": ">=20" },
+  "scripts": { "start": "node server.mjs", "test": "node --test test.mjs" },
+  "license": "MIT"
+}

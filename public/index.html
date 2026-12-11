@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EchoTape — the Solana volume census</title>
+<meta name="description" content="How much of Solana's long-tail volume is a crowd, and how much is twenty wallets trading with themselves? EchoTape counts it live, pool by pool, and shows the receipts. Data by CoinGecko.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='3' fill='%23ffb224'/%3E%3Ccircle cx='16' cy='16' r='8' fill='none' stroke='%23ffb224' stroke-width='2' opacity='.65'/%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='%23ffb224' stroke-width='2' opacity='.3'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/">
+    <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><circle cx="16" cy="16" r="3" fill="#ffb224"/><circle cx="16" cy="16" r="8" fill="none" stroke="#ffb224" stroke-width="2" opacity=".65"/><circle cx="16" cy="16" r="13" fill="none" stroke="#ffb224" stroke-width="2" opacity=".3"/></svg>
+    <span>Echo<b>Tape</b></span>
+  </a>
+  <nav>
+    <a href="#census">Census</a><a href="#tape">The tape</a><a href="#check">Check a pool</a><a href="#report">Report</a><a href="#method">Method &amp; limits</a>
+  </nav>
+  <span class="attrib">Data by <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">CoinGecko</a></span>
+</header>
+
+<main>
+  <section class="hero">
+    <p class="kicker">The Solana volume census · counted live, pool by pool</p>
+    <h1>How much of the long tail<br>is a <em class="crowd">crowd</em> — and how much<br>is twenty wallets trading<br>with <em class="echo">themselves</em>?</h1>
+    <p class="lede">Volume is the number every screener sorts by, and the easiest number on Solana to manufacture.
+      EchoTape reads the 200 busiest long-tail pools straight from CoinGecko, flags the ones whose average buyer or
+      seller trades like a machine, then opens the actual tape — wallet by wallet, clip by clip — with a calm control
+      group next to every claim. No verdicts about intent. Just the count, and the receipts.</p>
+    <div id="status" class="status" role="status">Counting the census — 13 CoinGecko megafilter calls…</div>
+  </section>
+
+  <section id="census" class="panel" hidden>
+    <div class="panel-head">
+      <h2><span class="no">01</span> The census</h2>
+      <span class="src" id="census-src"></span>
+    </div>
+    <p class="headline" id="headline"></p>
+    <div class="statrow" id="statrow"></div>
+
+    <div class="sliderbox">
+      <div class="slider-top">
+        <label for="threshold">Sensitivity — flag a pool when its average buyer or seller traded at least
+          <b id="threshold-val">50×</b> in 24h</label>
+        <span class="chips">
+          <button type="button" data-t="20">20×</button><button type="button" data-t="50" class="on">50×</button><button type="button" data-t="100">100×</button>
+        </span>
+      </div>
+      <input id="threshold" type="range" min="10" max="200" step="5" value="50">
+      <p class="fine" id="slider-note"></p>
+    </div>
+
+    <div class="split">
+      <figure class="chartbox">
+        <figcaption><b>Repetition vs turnover.</b> Every census pool, log–log. Colour = DEX, size = 24h volume.
+          Crowds live on the left; the wall of amber on the right is the same wallets, over and over.
+          <span class="own">EchoTape's own calculation, not a CoinGecko field.</span></figcaption>
+        <div id="scatter"></div>
+        <div id="legend" class="legend"></div>
+      </figure>
+      <div>
+        <h3>Where the repetition lives</h3>
+        <div id="dexpanel"></div>
+        <h3 style="margin-top:22px">The calibration strip</h3>
+        <div id="band" class="band"></div>
+      </div>
+    </div>
+
+    <h3 class="board-title" id="board-title"></h3>
+    <div class="tablewrap"><table id="board"></table></div>
+    <p class="fine">R = max(buys ÷ buyers, sells ÷ sellers) over 24h, from CoinGecko's per-pool transaction aggregates.
+      The flag stands on wallet repetition, not on reported reserve — a reserve can lie, and turnover here is colour, not evidence.
+      Click any pool to open its tape. <span class="own">Flags and R are EchoTape's own calculation.</span></p>
+  </section>
+
+  <section id="tape" class="panel" hidden>
+    <div class="panel-head">
+      <h2><span class="no">02</span> The tape, opened</h2>
+      <span class="src" id="tape-src"></span>
+    </div>
+    <p class="lede2" id="tape-rule"></p>
+    <div class="tablewrap"><table id="forensics"></table></div>
+    <p class="fine">RT (round-trip share) = the share of sampled dollars a wallet both bought <i>and</i> sold back inside the same
+      window. A crowd is mostly one-way; an echo is not. Each sample is the pool's most recent 300 trades and claims
+      <b>only its own printed window</b> — it is never stretched into “% of 24h volume”. Tiers are EchoTape's own labels:
+      <span class="tier echo-confirmed">echo-confirmed</span> RT ≥ 90% ·
+      <span class="tier machine-heavy">machine-heavy</span> census-flagged or RT 60–90% (arbitrage and market making live here, un-accused) ·
+      <span class="tier crowd-like">crowd-like</span> the rest.</p>
+    <div id="fingerprints"></div>
+  </section>
+
+  <section id="check" class="panel">
+    <div class="panel-head"><h2><span class="no">03</span> Check any pool</h2><span class="src">Solana · live CoinGecko tape · Solscan receipts</span></div>
+    <p class="lede2">Paste a pool address — or a token mint, and pick from its pools. A drilldown reads up to 1,200 recent
+      trades (7-day lookback, so a pool whose machines stopped yesterday still reads) and puts the same token's other
+      pools next to it: sometimes the crowd is real and only one pool is an echo.</p>
+    <form id="checkform">
+      <input id="addr" type="text" spellcheck="false" autocomplete="off" placeholder="Pool address or token mint, e.g. 8sKQHfjNhvmAw94PhfvfMcytmqW6jmxvwieYyzXCCPu">
+      <button type="submit" class="primary">Open the tape</button>
+    </form>
+    <div id="examples" class="examples"></div>
+    <div id="tokenpools"></div>
+    <div id="drill"></div>
+  </section>
+
+  <section id="report" class="panel" hidden>
+    <div class="panel-head"><h2><span class="no">04</span> Take it with you</h2><span class="src">Generated from the numbers on this page — no invented sentences</span></div>
+    <p class="lede2">A census you cannot quote is a screensaver. Export the full count, or generate a dated Markdown
+      report and an X thread filled only with what is displayed above — threshold, universe, controls and limits included,
+      so the number travels with its caveats.</p>
+    <div class="btnrow">
+      <button type="button" id="dl-csv">Census + tape CSV</button>
+      <button type="button" id="dl-json">JSON</button>
+      <button type="button" id="dl-md" class="primary">Markdown report</button>
+      <button type="button" id="copy-thread">Copy X thread</button>
+      <button type="button" id="copy-link">Copy link</button>
+    </div>
+    <pre id="report-preview" class="preview" hidden></pre>
+  </section>
+
+  <section id="method" class="panel method">
+    <div class="panel-head"><h2><span class="no">05</span> Method &amp; limits</h2><span class="src">Read this before quoting us</span></div>
+    <div class="cols">
+      <div>
+        <h3>Two layers, never mixed</h3>
+        <p><b>Layer 1 — the census.</b> CoinGecko's megafilter, Solana, sorted by 24h volume: the top 200 pools with
+          reported reserve $5k–$1M and at least $50k of 24h volume, plus a 60-pool calm band ($50k–$300k volume) as a
+          standing control. Per pool, <b>R = max(buys/buyers, sells/sellers)</b>. Trades-per-trader is too blunt — machines
+          ride a crowd of launch buyers — but one-sided repetition is sharp: when we calibrated on 2026-12-11, the median
+          pool's average seller sold 8 times a day, the entire calm band topped out at 29.1, and the worst pool hit 647.
+          The default flag, <b>R ≥ 50</b>, is ~6× that median and above the whole calm band — and because any threshold is a
+          choice, the slider moves every headline number with it.</p>
+        <p><b>Layer 2 — the tape.</b> For rule-picked pools (12 largest flagged, 4 largest calm controls) and any pool you
+          paste, we read the most recent trades wallet by wallet: round-trip share, both-sides wallets, HHI concentration,
+          and <b>fixed clips</b> — exact money-side amounts repeated 10+ times, to the lamport. In calibration, echo samples
+          ran 98.7–99.7% round-trip and the nearest control 74.4%; the 90% tier line sits in that gap, and we print the gap
+          rather than hiding it. Clips shared across unrelated tokens are surfaced as cross-pool fingerprints.</p>
+        <p><b>Words we refuse.</b> Intent is not observable in market data, so EchoTape never says “wash trading” and never
+          says “X% of Solana volume is fake”. The headline is mechanical on purpose: dollars sitting in pools whose average
+          buyer or seller traded at least N times. Arbitrage and market making are repetitive and legitimate — the
+          machine-heavy tier exists so they are never dressed up as an echo.</p>
+      </div>
+      <div>
+        <h3>What can be wrong, plainly</h3>
+        <ul>
+          <li><b>Aggregates are CoinGecko's.</b> Transaction counts and reported reserve come from the API; a reserve can be
+            spoofed, which is exactly why the flag stands on wallet repetition and turnover is only colour.</li>
+          <li><b>Wallets are not people.</b> A sybil fleet of one-trade buyers makes R <i>understate</i> the machines, not
+            overstate them. The bias runs against our headline.</li>
+          <li><b>Samples are the latest trades, not random ones.</b> In a hot pool 300 trades can be one minute of bot burst.
+            Every window is printed; a tier claims that window and nothing more.</li>
+          <li><b>The universe is a declared bias.</b> Top-200, reserve $5k–$1M: major venues and the micro tail are outside
+            the census, the unit is the pool, and one token can appear several times.</li>
+          <li><b>Thresholds were calibrated post-hoc</b> on the 2026-12-11 distribution — hence the sensitivity slider, the
+            calm band, and controls on the same page as every claim.</li>
+          <li><b>Routers exist.</b> On some DEXes the trade's from-address can be an aggregator. A sample where one address
+            does almost everything is marked “check the router”, not crowned an echo.</li>
+          <li><b>Examples rot in hours.</b> Machines switch off. Every one-click example here is found in today's census,
+            never pinned; a tape's window tells you if you are reading history.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p><b>EchoTape</b> — the Solana volume census. Market data by
+    <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">CoinGecko</a> (onchain megafilter, pool trades);
+    repetition, round-trip share, clips and tiers are EchoTape's own calculations, not CoinGecko fields.
+    Wallets and transactions link to Solscan. Not financial advice; a flag is repetition, not an accusation.</p>
+</footer>
+<script src="/app.js"></script>
+</body>
+</html>
